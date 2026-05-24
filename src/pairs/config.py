@@ -1,6 +1,6 @@
 """Configuration models loaded from YAML.
 
-Pydantic v2 with strict-ish defaults: extra fields rejected, types coerced
+Pydantic v2, strict-ish defaults: extra fields rejected, types coerced
 only where unambiguous. Configs are commit-pinned and feed the run_id hash.
 """
 
@@ -12,6 +12,9 @@ from typing import Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from pairs.backtest.costs import CostModel
+from pairs.strategy.zscore import ZScoreConfig
 
 
 class _StrictModel(BaseModel):
@@ -63,3 +66,16 @@ class ScanConfig(_StrictModel):
                 f"half_life_min_days ({self.half_life_min_days})"
             )
         return self
+
+
+class BacktestConfig(_StrictModel):
+    """Combined strategy + cost config used by `pairs backtest`."""
+
+    strategy: ZScoreConfig = Field(default_factory=ZScoreConfig)
+    costs: CostModel = Field(default_factory=CostModel)
+
+    @classmethod
+    def from_yaml(cls, path: Path) -> Self:
+        with path.open("r") as f:
+            raw = yaml.safe_load(f) or {}
+        return cls.model_validate(raw)

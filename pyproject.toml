@@ -18,6 +18,7 @@ dependencies = [
     "typer>=0.12",
     "pyyaml>=6.0",
     "rich>=13.7",
+    "matplotlib>=3.9",
 ]
 
 [project.scripts]
@@ -59,7 +60,8 @@ select = [
 ]
 ignore = [
     "E501",   # line length handled by formatter
-    "RUF002", # Greek letters in stats docstrings are intentional (α, β, λ, …)
+    "RUF001", # Greek letters are intentional in string literals (α, β, λ, …)
+    "RUF002", # same, for docstrings
     "RUF003", # same, for comments
 ]
 
