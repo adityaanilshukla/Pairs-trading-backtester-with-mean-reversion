@@ -1,5 +1,6 @@
-# Project-specific (per Design.md §3)
-data/
+# Project-specific (per Design.md §3) — runtime data dir at repo root only,
+# not the src/pairs/data/ package.
+/data/
 
 # Python
 __pycache__/
