@@ -21,6 +21,15 @@ from tests.fixtures.synthetic_pairs import (
 )
 
 
+def _to_ohlc(series: pd.Series) -> pd.DataFrame:
+    """Synthetic OHLC: treat the close series as both the open and the close.
+
+    Good enough for funnel tests that don't care about intra-bar timing.
+    Backtest engine tests construct OHLC with distinct opens explicitly.
+    """
+    return pd.DataFrame({"open": series.to_numpy(), "close": series.to_numpy()}, index=series.index)
+
+
 def test_scan_prints_survivors_against_seeded_cache(tmp_path: Path) -> None:
     cache_dir = tmp_path / "cache"
     universes_dir = tmp_path / "universes"
@@ -33,9 +42,9 @@ def test_scan_prints_survivors_against_seeded_cache(tmp_path: Path) -> None:
 
     # Align indices and dates.
     start_d, end_d = pair.x.index[0].date(), pair.x.index[-1].date()
-    write_cached("X", pair.x.rename("X"), start_d, end_d, cache_dir=cache_dir)
-    write_cached("Y", pair.y.rename("Y"), start_d, end_d, cache_dir=cache_dir)
-    write_cached("Z", noise.reindex(pair.x.index).rename("Z"), start_d, end_d, cache_dir=cache_dir)
+    write_cached("X", _to_ohlc(pair.x), start_d, end_d, cache_dir=cache_dir)
+    write_cached("Y", _to_ohlc(pair.y), start_d, end_d, cache_dir=cache_dir)
+    write_cached("Z", _to_ohlc(noise.reindex(pair.x.index)), start_d, end_d, cache_dir=cache_dir)
 
     universe_path = universes_dir / "synthetic.yml"
     universe_path.write_text(
@@ -75,8 +84,8 @@ def test_scan_handles_no_survivors(tmp_path: Path) -> None:
 
     a, b = make_independent_random_walks(n=500, seed=3)
     start_d, end_d = a.index[0].date(), a.index[-1].date()
-    write_cached("A", a.rename("A"), start_d, end_d, cache_dir=cache_dir)
-    write_cached("B", b.rename("B"), start_d, end_d, cache_dir=cache_dir)
+    write_cached("A", _to_ohlc(a), start_d, end_d, cache_dir=cache_dir)
+    write_cached("B", _to_ohlc(b), start_d, end_d, cache_dir=cache_dir)
 
     universe_path = universes_dir / "noise.yml"
     universe_path.write_text(
@@ -111,8 +120,8 @@ def test_scan_overrides_start_end_dates(tmp_path: Path) -> None:
     cli_start, cli_end = date(2020, 1, 6), pair.x.index[400].date()
     sub_x = pair.x.loc[: pd.Timestamp(cli_end)]
     sub_y = pair.y.loc[: pd.Timestamp(cli_end)]
-    write_cached("X", sub_x.rename("X"), cli_start, cli_end, cache_dir=cache_dir)
-    write_cached("Y", sub_y.rename("Y"), cli_start, cli_end, cache_dir=cache_dir)
+    write_cached("X", _to_ohlc(sub_x), cli_start, cli_end, cache_dir=cache_dir)
+    write_cached("Y", _to_ohlc(sub_y), cli_start, cli_end, cache_dir=cache_dir)
 
     universe_path = universes_dir / "dated.yml"
     universe_path.write_text(

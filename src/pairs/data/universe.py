@@ -15,10 +15,7 @@ def resolve_universe(name: str, config_dir: Path = DEFAULT_CONFIG_DIR) -> Univer
     Accepts either a bare name ("sp500_financials") or a path-like value
     ending in .yml/.yaml for ad-hoc configs.
     """
-    if name.endswith((".yml", ".yaml")):
-        path = Path(name)
-    else:
-        path = config_dir / f"{name}.yml"
+    path = Path(name) if name.endswith((".yml", ".yaml")) else config_dir / f"{name}.yml"
 
     if not path.exists():
         raise FileNotFoundError(f"Universe config not found: {path}")

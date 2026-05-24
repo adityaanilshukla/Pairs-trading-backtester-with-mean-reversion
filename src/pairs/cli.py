@@ -67,7 +67,8 @@ def scan(
         f"tickers={len(cfg.tickers)} window=[{start_d}, {end_d}]"
     )
 
-    prices = load_prices(cfg.tickers, start_d, end_d, cache_dir=cache_dir)
+    panel = load_prices(cfg.tickers, start_d, end_d, cache_dir=cache_dir)
+    prices = panel.closes
     dropped = len(cfg.tickers) - len(prices.columns)
     if dropped:
         console.print(f"[yellow]Dropped {dropped} ticker(s) with no data.[/yellow]")

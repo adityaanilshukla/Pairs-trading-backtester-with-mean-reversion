@@ -1,8 +1,9 @@
-"""Disk cache for fetched price data.
+"""Disk cache for fetched OHLC price data.
 
-One parquet per (ticker, start, end) tuple. Self-documenting filenames mean
-no hash bookkeeping is needed for M1; we can swap to a smarter range-merging
-cache later without changing call sites.
+One parquet per (ticker, start, end) tuple, with `open` and `close` columns.
+M2 requires opens for next-day-open fills (Design.md §8.2); the M1
+close-only schema is gone. Stale close-only cache files (if any exist from
+an earlier run) are treated as cache misses so the loader re-fetches.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from pathlib import Path
 import pandas as pd
 
 DEFAULT_CACHE_DIR = Path("data/cache")
+
+_REQUIRED_COLUMNS = {"open", "close"}
 
 
 def cache_path(ticker: str, start: date, end: date, cache_dir: Path = DEFAULT_CACHE_DIR) -> Path:
@@ -25,21 +28,32 @@ def read_cached(
     start: date,
     end: date,
     cache_dir: Path = DEFAULT_CACHE_DIR,
-) -> pd.Series | None:
+) -> pd.DataFrame | None:
+    """Return cached OHLC frame for `ticker`, or None if missing/incompatible.
+
+    Frames that don't carry both `open` and `close` columns (e.g. legacy
+    close-only files from M1) are treated as cache misses.
+    """
     path = cache_path(ticker, start, end, cache_dir)
     if not path.exists():
         return None
     df = pd.read_parquet(path)
-    return df["close"].rename(ticker)
+    if not _REQUIRED_COLUMNS.issubset(df.columns):
+        return None
+    return df[["open", "close"]]
 
 
 def write_cached(
     ticker: str,
-    prices: pd.Series,
+    ohlc: pd.DataFrame,
     start: date,
     end: date,
     cache_dir: Path = DEFAULT_CACHE_DIR,
 ) -> None:
+    """Persist OHLC frame. `ohlc` must have `open` and `close` columns."""
+    missing = _REQUIRED_COLUMNS - set(ohlc.columns)
+    if missing:
+        raise ValueError(f"ohlc is missing required columns: {sorted(missing)}")
     cache_dir.mkdir(parents=True, exist_ok=True)
     path = cache_path(ticker, start, end, cache_dir)
-    prices.to_frame(name="close").to_parquet(path)
+    ohlc[["open", "close"]].to_parquet(path)
